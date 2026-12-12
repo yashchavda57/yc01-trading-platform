@@ -12,7 +12,7 @@ flowchart LR
         MatchingDB[("trading_matching_engine<br/>(order_book_snapshots table)")]
         WalletsDB[("trading_wallets<br/>(wallets, fund_holds, ledger_entries)")]
         PortfoliosDB[("trading_portfolios<br/>(holdings, realized_pnl_entries)")]
-        RiskDB[("trading_risk<br/>(symbol_halt_state)<br/>not yet live-verified")]
+        RiskDB[("trading_risk<br/>(symbol_halt_state)")]
     end
 
     subgraph TsContainer["trading-timescaledb container"]

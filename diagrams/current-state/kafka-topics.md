@@ -2,8 +2,8 @@
 
 3 of the 5 topics in `CLAUDE.md`'s Kafka Topics table have live traffic today;
 a 4th (`order.updated`) has a real consumer but no producer yet. `market.ticks`
-now has a consumer too (`risk-service`'s Kafka Streams topology), but it's
-**not yet live-verified** — see Step 19's journal entry.
+now has a verified consumer too (`risk-service`'s Kafka Streams topology) —
+see Step 19's journal entry.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
     Matching["matching-engine"]
     Wallet["wallet-service"]
     Portfolio["portfolio-service"]
-    Risk["risk-service<br/>(not yet live-verified)"]
+    Risk["risk-service"]
 
     MarketTicks{{"market.ticks<br/>key: symbol"}}
     OrderPlaced{{"order.placed<br/>key: symbol"}}
@@ -20,7 +20,7 @@ flowchart LR
     OrderUpdated{{"order.updated<br/>key: order_id"}}
 
     MarketData -- produces --> MarketTicks
-    MarketTicks -. "consumes (Kafka Streams: 5-min tumbling window, halts on >10% move)" .-> Risk
+    MarketTicks -- "consumes (Kafka Streams: 5-min tumbling window, halts on >10% move)" --> Risk
 
     Order -- "produces (via OutboxPollerService)" --> OrderPlaced
     OrderPlaced -- consumes --> Matching
@@ -38,7 +38,7 @@ flowchart LR
 
 | Topic | Producer | Consumer(s) today | Status |
 |---|---|---|---|
-| `market.ticks` | market-data-service | risk-service | Consumer built (Kafka Streams tumbling window), **not yet live-verified** (Step 19) |
+| `market.ticks` | market-data-service | risk-service | **Fully wired and verified** (Kafka Streams tumbling window, Step 19) |
 | `order.placed` | order-service (outbox) | matching-engine, wallet-service | **Fully wired and verified** (Step 15/16/17) |
 | `trade.executed` | matching-engine | wallet-service, portfolio-service | **Fully wired and verified** on both sides (Step 17, Step 18) |
 | `order.updated` | *(not implemented)* | wallet-service | Consumer built and contract-verified (Step 17), but **no producer exists** — matching-engine and order-service both still need to emit this |
@@ -70,3 +70,10 @@ flowchart LR
   found during this same verification pass (a fully-clamped, zero-quantity
   sell was writing a zero-effect ledger row) and fixed — see Step 18's
   journal entry.
+- **risk-service's Streams app reads only new ticks, and skips bad ones**:
+  live testing found that a brand-new Streams application replayed the whole
+  `market.ticks` backlog (Streams defaults to `earliest`) and halted four
+  symbols over days-old volatility, and that one malformed tick killed the
+  stream thread while `/actuator/health` stayed green. Fixed with
+  `auto.offset.reset=latest` on the main consumer and
+  `LogAndContinueExceptionHandler` — see Step 19's journal entry.

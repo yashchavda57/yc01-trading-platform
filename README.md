@@ -9,8 +9,8 @@ senior backend interviews. Full scope and architecture rationale live in
 ## Current status
 
 **Phase 2 (Core Trading) complete; Phase 3 (Business Logic) in progress —
-`portfolio-service` built and live-verified, `risk-service` built but not
-yet live-verified.** See [`dev-journal/CHECKPOINT.md`](dev-journal/CHECKPOINT.md)
+`portfolio-service` and `risk-service` built and live-verified;
+`notification-service` is next.** See [`dev-journal/CHECKPOINT.md`](dev-journal/CHECKPOINT.md)
 for the authoritative, continuously-updated step-by-step status, and
 [`dev-journal/INDEX.md`](dev-journal/INDEX.md) for a write-up of every step
 landed so far (what was built, why, and the concepts it demonstrates).
@@ -35,17 +35,15 @@ Built and verified:
   as an append-only fact at SELL time, verified idempotent settlement and a
   graceful fallback when the live price cache is empty (see
   [Step 18](dev-journal/steps/step18-portfolio-service.md))
-
-Built, **not yet live-verified at all** (compiles clean, but no infra run
-against it this session — see its step doc for the full checklist):
 - `risk-service` — pretrade checks (order value cap, position size, halted
   symbols) and a Kafka Streams tumbling window that halts a symbol on a
   >10% price move within 5 minutes. `order-service` now calls it
   synchronously before persisting an order — the first chain of synchronous
   inter-service HTTP calls in this project (`order-service` → `risk-service`
   → `portfolio-service`), both hops wrapped in a Resilience4j circuit
-  breaker and failing closed (see
-  [Step 19](dev-journal/steps/step19-risk-service.md))
+  breaker and failing closed. All 7 live checks pass, including fail-closed
+  rejection and breaker recovery when each downstream service is stopped
+  (see [Step 19](dev-journal/steps/step19-risk-service.md))
 
 Not yet built: `notification-service`, `report-service`, Kubernetes/Helm,
 observability stack (Prometheus/Grafana/ELK/Zipkin), JMH/Gatling load
