@@ -28,6 +28,16 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+
+        <!-- The synchronous pretrade call to risk-service (Step 19), wrapped
+             in a circuit breaker, per CLAUDE.md's "Circuit breaker (Resilience4j)
+             on calls to matching engine" line, applied here instead since the
+             matching-engine call is async via Kafka, not synchronous. Version
+             managed by the already-imported spring-cloud-dependencies BOM. -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>

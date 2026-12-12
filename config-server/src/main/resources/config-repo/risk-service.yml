@@ -1,0 +1,52 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: risk-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/trading_risk
+    username: ${DB_USERNAME:trading_user}
+    password: ${DB_PASSWORD:trading_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: risk-service
+
+# CLAUDE.md's pretrade checks: a flat max order value, and a max per-symbol
+# position size (in shares). Tune these per environment via config-server.
+risk:
+  order-value-cap: 50000
+  max-position-size: 10000
+  portfolio-service:
+    base-url: http://localhost:8085
+
+# The first use of Resilience4j in this project -- risk-service's own
+# synchronous call OUT to portfolio-service for the position-size check.
+# Fails closed on open-circuit/timeout (see PortfolioClient's javadoc).
+resilience4j:
+  circuitbreaker:
+    instances:
+      portfolioService:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+  timelimiter:
+    instances:
+      portfolioService:
+        timeoutDuration: 2s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
