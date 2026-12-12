@@ -6,12 +6,13 @@ concerns, see `../target-state/data-stores.md`).
 
 ```mermaid
 flowchart LR
-    subgraph PgContainer["trading-postgres container (one Postgres instance, 5 databases)"]
+    subgraph PgContainer["trading-postgres container (one Postgres instance, 6 databases)"]
         UsersDB[("trading_users")]
         OrdersDB[("trading_orders")]
         MatchingDB[("trading_matching_engine<br/>(order_book_snapshots table)")]
         WalletsDB[("trading_wallets<br/>(wallets, fund_holds, ledger_entries)")]
         PortfoliosDB[("trading_portfolios<br/>(holdings, realized_pnl_entries)")]
+        RiskDB[("trading_risk<br/>(symbol_halt_state)<br/>not yet live-verified")]
     end
 
     subgraph TsContainer["trading-timescaledb container"]
@@ -37,16 +38,21 @@ flowchart LR
     Portfolio["portfolio-service"] --> PortfoliosDB
     Portfolio --> HoldingsCache
     Portfolio -. reads .-> PriceCache
+    Risk["risk-service"] --> RiskDB
 ```
 
 ## Notes
 
-- **One Postgres container, five databases** (`trading_users`,
+- **One Postgres container, six databases** (`trading_users`,
   `trading_orders`, `trading_matching_engine`, `trading_wallets`,
-  `trading_portfolios`) — each service still owns its own database
-  exclusively (no cross-database queries), just sharing one physical
-  container for local-dev simplicity. `infrastructure/postgres-init/` has
-  the init scripts that create each additional database on a fresh volume.
+  `trading_portfolios`, `trading_risk`) — each service still owns its own
+  database exclusively (no cross-database queries), just sharing one
+  physical container for local-dev simplicity. `infrastructure/postgres-init/`
+  has the init scripts that create each additional database on a fresh volume.
+- **risk-service's Postgres is written to from a Kafka Streams topology, not
+  a request handler** — `PriceHaltTopology`'s `.foreach()` calls a plain JPA
+  repository as a side effect when a window breaches the halt threshold. Not
+  yet live-verified — see Step 19's journal entry.
 - **portfolio-service is the second cross-service Redis *read*** (after
   wallet-service) — it reads `price:{symbol}` to compute unrealized P&L, the
   same key market-data-service writes and wallet-service already reads. It

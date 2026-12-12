@@ -54,6 +54,7 @@
         <module>matching-engine</module>
         <module>wallet-service</module>
         <module>portfolio-service</module>
+        <module>risk-service</module>
         <module>config-server</module>
         <module>service-discovery</module>
     </modules>

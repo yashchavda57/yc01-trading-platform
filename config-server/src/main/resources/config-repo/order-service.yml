@@ -29,6 +29,23 @@ app:
 order:
   idempotency-ttl-hours: 24
   outbox-poll-interval-ms: 2000
+  risk-service:
+    base-url: http://localhost:8086
+
+# The synchronous pretrade call to risk-service (Step 19). Fails closed on
+# open-circuit/timeout -- see RiskClient's javadoc.
+resilience4j:
+  circuitbreaker:
+    instances:
+      riskService:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+  timelimiter:
+    instances:
+      riskService:
+        timeoutDuration: 2s
 
 management:
   endpoints:
